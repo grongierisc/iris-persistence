@@ -1,10 +1,11 @@
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator
 
-from iris_persistence import _memory_sql
 from iris_persistence._runtime_backend import RuntimeStatusError
 from iris_persistence.codecs import NULL_STRING
 from iris_persistence.runtime import Runtime
+from iris_persistence.testing import _sql
+from iris_persistence.testing._sql import UnsupportedSQL
 
 
 def _sql_value(value: Any) -> Any:
@@ -18,10 +19,10 @@ def _sql_value(value: Any) -> Any:
 
 
 _LOGICAL_CONVERSIONS: dict[tuple[str, str], Callable[[Any], Any]] = {
-    ("%Library.Date", "OdbcToLogical"): _memory_sql.date_to_logical,
-    ("%Library.Date", "LogicalToOdbc"): _memory_sql.date_from_logical,
-    ("%Library.Time", "OdbcToLogical"): _memory_sql.time_to_logical,
-    ("%Library.TimeStamp", "OdbcToLogical"): _memory_sql.timestamp_to_logical,
+    ("%Library.Date", "OdbcToLogical"): _sql.date_to_logical,
+    ("%Library.Date", "LogicalToOdbc"): _sql.date_from_logical,
+    ("%Library.Time", "OdbcToLogical"): _sql.time_to_logical,
+    ("%Library.TimeStamp", "OdbcToLogical"): _sql.timestamp_to_logical,
     ("%Library.TimeStamp", "LogicalToOdbc"): str,
 }
 
@@ -219,7 +220,7 @@ class InMemoryRuntime(Runtime):
             def execute(self, sql, params=()):
                 self._adapter.last_sql = sql
                 self._adapter.last_params = tuple(params)
-                self._rows = _memory_sql.execute(sql, tuple(params), self._adapter._table_rows)
+                self._rows = _sql.execute(sql, tuple(params), self._adapter._table_rows)
 
             def fetchall(self):
                 return self._rows
@@ -264,3 +265,5 @@ class InMemoryRuntime(Runtime):
 
 
 InMemoryAdapter = InMemoryRuntime
+
+__all__ = ["InMemoryAdapter", "InMemoryRuntime", "UnsupportedSQL"]

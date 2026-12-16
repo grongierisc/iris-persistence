@@ -9,9 +9,9 @@ import pytest
 
 import iris_persistence.runtime as runtime_module
 from iris_persistence import Field, install_runtime
-from iris_persistence._memory_sql import UnsupportedSQL, execute
 from iris_persistence.models import Model
-from iris_persistence.testing import InMemoryRuntime
+from iris_persistence.testing import InMemoryRuntime, UnsupportedSQL
+from iris_persistence.testing._sql import execute
 
 
 class MemPerson(Model):

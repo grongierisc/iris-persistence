@@ -1,6 +1,6 @@
 """Evaluate the SQL dialect emitted by ``QuerySet`` against in-memory rows.
 
-This backs :class:`iris_persistence.testing.InMemoryRuntime`. It understands only the
+Private to :mod:`iris_persistence.testing`; it backs ``InMemoryRuntime``. It understands only the
 statements the library generates (filters, ordering, ``TOP``, ``%VID`` pagination and
 ``COUNT(*)``) and mirrors IRIS semantics that matter for tests: three-valued NULL logic,
 case-insensitive string comparison (default ``%String`` collation), and NULLs sorting first.

@@ -4,6 +4,7 @@ docs_dir: docs
 
 nav:
   - Home: README.md
+  - Upgrading to 0.4: upgrading_to_0_4.md
   - Architecture: architecture.md
   - Product-surface Migration: product_surface_migration.md
   - Runtime Boundary Migration: runtime_boundary_migration.md

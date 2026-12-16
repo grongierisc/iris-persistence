@@ -122,12 +122,10 @@ Lookups are `exact` (the default), `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `isnull
 `startswith`, and `endswith`; `pk` addresses the row ID. `None` matches missing values, and
 `exclude()`/`__ne` keep rows whose column is missing. String comparisons follow the column
 collation, which is case-insensitive for the default `%String`. Models whose fields are all plain
-scalars (`str`, `int`, `float`, `bool`, `date`, `time`, `datetime`) are built straight from the
-query rows; other models are opened by ID.
+scalars (`str`, `int`, `float`, `bool`, `Decimal`, `date`, `time`, `datetime`) are built straight
+from the query rows; other models are opened by ID.
 
 IRIS handles can be converted explicitly with `Model.to_iris()` and `Model.from_iris()`.
-The old root `materialize()` and `from_iris()` wrappers are deprecated and will be removed in
-`0.4.0`.
 
 ## 4. Optional operational tooling
 
@@ -183,13 +181,15 @@ operation. See [advanced schema mapping](docs/advanced_schema_mapping.md) and th
 
 ## Compatibility and architecture
 
+- [Upgrading to 0.4](docs/upgrading_to_0_4.md) and the [changelog](CHANGELOG.md)
 - [Product-surface migration for 0.3 and 0.4](docs/product_surface_migration.md)
 - [Runtime boundary migration and breaking changes](docs/runtime_boundary_migration.md)
 - [Runtime compatibility matrix](docs/runtime_compatibility.md)
 - [Architecture](docs/architecture.md)
 
-The `0.3.0` compatibility window supports old root imports for migrations and scaffolding with a
-`DeprecationWarning`. Canonical module imports are unchanged. The aliases are removed in `0.4.0`.
+Migrations and scaffolding are imported from `iris_persistence.migrations` and
+`iris_persistence.scaffold`. The root aliases deprecated in `0.3.0` were removed in `0.4.0`;
+using one raises an `AttributeError` that names its replacement.
 
 ## Development
 

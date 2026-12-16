@@ -1,8 +1,8 @@
 from __future__ import annotations
 
+import re
 import subprocess
 import sys
-import warnings
 
 import pytest
 
@@ -25,16 +25,6 @@ SECONDARY_ROOT_EXPORTS = {
     "ScaffoldWarning": scaffold.ScaffoldWarning,
     "scaffold_from_iris": scaffold.scaffold_from_iris,
 }
-
-
-def _deprecated_call(call):
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        result = call()
-    assert len(caught) == 1
-    assert caught[0].category is DeprecationWarning
-    assert caught[0].filename == __file__
-    return result
 
 
 def test_root_configure_is_removed():
@@ -66,18 +56,12 @@ def test_root_all_contains_only_core_product_surface():
 
 
 @pytest.mark.parametrize(("name", "canonical"), SECONDARY_ROOT_EXPORTS.items())
-def test_secondary_root_exports_warn_and_resolve_to_canonical_object(name, canonical):
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        legacy = getattr(iris_persistence, name)
-
-    assert legacy is canonical
-    assert len(caught) == 1
-    assert caught[0].category is DeprecationWarning
-    assert caught[0].filename == __file__
-    assert f"iris_persistence.{name} is deprecated" in str(caught[0].message)
-    assert f"import {name} from {canonical.__module__.split('.')[0]}." in str(caught[0].message)
-    assert "removed in 0.4.0" in str(caught[0].message)
+def test_removed_secondary_root_exports_point_to_their_module(name, canonical):
+    module = canonical.__module__.split(".")[1]
+    with pytest.raises(AttributeError, match=f"import {name} from iris_persistence.{module}"):
+        getattr(iris_persistence, name)
+    assert not hasattr(iris_persistence, name)
+    assert getattr(getattr(iris_persistence, module), name) is canonical
 
 
 def test_importing_root_does_not_import_secondary_modules():
@@ -95,18 +79,15 @@ def test_version_comes_from_distribution_metadata():
     assert iris_persistence.__version__ == version("iris-persistence")
 
 
-def test_root_conversion_wrappers_warn_and_delegate(monkeypatch):
-    monkeypatch.setattr(iris_persistence, "_materialize", lambda value, **kwargs: (value, kwargs))
-    monkeypatch.setattr(
-        iris_persistence, "_from_iris", lambda model, value, **kwargs: (model, value, kwargs)
-    )
+@pytest.mark.parametrize(
+    ("name", "replacement"),
+    [("materialize", "Model.to_iris()"), ("from_iris", "Model.from_iris()")],
+)
+def test_removed_root_conversion_wrappers_name_the_model_method(name, replacement):
+    with pytest.raises(AttributeError, match=re.escape(replacement)):
+        getattr(iris_persistence, name)
 
-    assert _deprecated_call(lambda: iris_persistence.materialize("model", validate=False)) == (
-        "model",
-        {"validate": False},
-    )
-    assert _deprecated_call(lambda: iris_persistence.from_iris("type", "iris", known_pk="7")) == (
-        "type",
-        "iris",
-        {"known_pk": "7"},
-    )
+
+def test_unknown_root_attribute_raises_plain_attribute_error():
+    with pytest.raises(AttributeError, match="has no attribute 'nope'"):
+        iris_persistence.nope  # noqa: B018

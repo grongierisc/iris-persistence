@@ -2,7 +2,7 @@
 
 ## Ownership model
 
-Version 0.3.0 has two modes:
+Models have two schema modes:
 
 | Mode | Authority | Behavior |
 | --- | --- | --- |

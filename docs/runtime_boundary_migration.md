@@ -120,6 +120,6 @@ compatibility-sensitive areas.
 
 ## Root compatibility wrappers
 
-The root `materialize()` and `from_iris()` functions still emit `DeprecationWarning`. Prefer
-`Model.to_iris()` and `Model.from_iris()`; they are removed with the other deprecated root aliases
-in `0.4.0`. See the [product-surface migration](product_surface_migration.md).
+The root `materialize()` and `from_iris()` functions were deprecated in `0.3.0` and removed in
+`0.4.0`. Use `Model.to_iris()` and `Model.from_iris()`. See the
+[product-surface migration](product_surface_migration.md).

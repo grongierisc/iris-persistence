@@ -5,9 +5,10 @@ reverse scaffolding, and expert storage remain in the same distribution under ex
 
 ## Import changes
 
-Legacy imports continue to work in `0.3.0`, emit `DeprecationWarning`, and are removed in `0.4.0`.
+Legacy root imports worked in `0.3.0` with a `DeprecationWarning`. They were **removed in
+`0.4.0`**: using one raises an `AttributeError` that names the canonical import below.
 
-| Deprecated root import | Canonical import |
+| Removed root import | Canonical import |
 | --- | --- |
 | `ApplyResult` | `iris_persistence.migrations.ApplyResult` |
 | `BackupRestoreError` | `iris_persistence.migrations.BackupRestoreError` |
@@ -49,7 +50,8 @@ imports immediately reflect the smaller core surface.
 
 ## Known compatibility risks
 
-- Code treating deprecation warnings as errors must migrate imports before upgrading.
+- Code still using a removed root alias fails with `AttributeError` on `0.4.0`; run on `0.3.x` with
+  `-W error::DeprecationWarning` first to find every use.
 - Dynamic discovery based on root `__all__` no longer finds operational APIs.
 - Runtime subclasses must call `IRISRuntime.__init__()`; the old fallback that synthesized missing
   backend/value state was removed. Applications should prefer structural `Runtime`

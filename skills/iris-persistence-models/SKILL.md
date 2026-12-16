@@ -22,7 +22,7 @@ Read [references/model-api.md](references/model-api.md) for declarations, runtim
 
 - Do not enable `Meta.auto_sync` by default. Keep schema changes explicit.
 - Do not call `sync_schema()` for `observe` models.
-- Do not use deprecated root `materialize()` or `from_iris()` wrappers; use `Model.to_iris()` and `Model.from_iris()`.
+- Use `Model.to_iris()` and `Model.from_iris()`; the root `materialize()` and `from_iris()` wrappers were removed in 0.4.0.
 - Treat `StorageTuning` as creation-time placement. Do not use ordinary sync to relocate populated storage.
 - Import migrations from `iris_persistence.migrations`, scaffolding from `iris_persistence.scaffold`, and expert storage APIs from `iris_persistence.advanced_storage`.
 - Keep query keys to declared model fields. QuerySet supports equality filters and ordering, not arbitrary SQL expressions.

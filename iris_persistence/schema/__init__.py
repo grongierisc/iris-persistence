@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from typing import Any, Callable, Type
 
 import iris_persistence.models
+from iris_persistence.errors import StorageMigrationRequired as StorageMigrationRequired
 from iris_persistence.runtime import get_runtime
 from iris_persistence.schema.inspection import (
     _collect_live_schema_state as _collect_live_schema_state,
@@ -51,10 +52,6 @@ from iris_persistence.schema.state import (
     _map_python_type_to_iris as _map_python_type_to_iris,
 )
 from iris_persistence.schema.storage import _new_schema_member, _sync_storage
-
-
-class StorageMigrationRequired(RuntimeError):
-    """Raised when a compiled class would require physical storage migration."""
 
 
 def diff_schema(model_cls: Type[Any]) -> SchemaDiff:

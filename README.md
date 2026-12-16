@@ -103,7 +103,7 @@ does not rewrite schema unless `Meta.auto_sync=True` was explicitly selected.
 
 Saving a model that references other models saves the whole graph in one transaction: if any
 `%Save()` fails, every row from that call is rolled back and the instances keep their previous
-`pk`. Saving an instance whose row was deleted elsewhere raises `StaleObjectError`.
+`pk`. Saving an instance whose row was deleted elsewhere raises `StaleObjectError`. Every library exception derives from `IRISPersistenceError`, so `except IRISPersistenceError` catches them all.
 
 Query sets are immutable and lazy; nothing runs until you iterate, slice, or aggregate:
 

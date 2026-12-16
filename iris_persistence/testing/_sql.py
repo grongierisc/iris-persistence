@@ -14,6 +14,8 @@ import re
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Optional
 
+from iris_persistence.errors import IRISPersistenceError
+
 _TOKEN = re.compile(
     r"""\s*(?:
         (?P<quoted>"(?:[^"]|"")*")
@@ -56,7 +58,7 @@ Operand = Callable[[Row, tuple[Any, ...]], Any]
 TableLoader = Callable[[str], list[Row]]
 
 
-class UnsupportedSQL(NotImplementedError):
+class UnsupportedSQL(IRISPersistenceError, NotImplementedError):
     """Raised for SQL the in-memory evaluator does not understand."""
 
 

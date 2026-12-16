@@ -12,6 +12,11 @@ try:
 except PackageNotFoundError:  # pragma: no cover - source tree without installed metadata
     __version__ = "0+unknown"
 
+from iris_persistence.errors import (
+    IRISPersistenceError,
+    StaleObjectError,
+    StorageMigrationRequired,
+)
 from iris_persistence.models import Model
 from iris_persistence.query import from_iris as _from_iris
 from iris_persistence.query import materialize as _materialize
@@ -22,7 +27,7 @@ from iris_persistence.runtime import (
     get_runtime,
     install_runtime,
 )
-from iris_persistence.schema import SchemaDiff, StorageMigrationRequired, diff_schema
+from iris_persistence.schema import SchemaDiff, diff_schema
 from iris_persistence.types import (
     UNSET,
     ClassMetadata,
@@ -88,11 +93,13 @@ def from_iris(*args: Any, **kwargs: Any) -> Any:
 __all__ = [
     "ClassMetadata",
     "Field",
+    "IRISPersistenceError",
     "Index",
     "Model",
     "Runtime",
     "RuntimeConfig",
     "SchemaDiff",
+    "StaleObjectError",
     "StorageMigrationRequired",
     "StorageTuning",
     "UNSET",

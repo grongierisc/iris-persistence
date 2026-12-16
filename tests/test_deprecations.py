@@ -45,11 +45,13 @@ def test_root_all_contains_only_core_product_surface():
     assert set(iris_persistence.__all__) == {
         "ClassMetadata",
         "Field",
+        "IRISPersistenceError",
         "Index",
         "Model",
         "Runtime",
         "RuntimeConfig",
         "SchemaDiff",
+        "StaleObjectError",
         "StorageMigrationRequired",
         "StorageTuning",
         "UNSET",

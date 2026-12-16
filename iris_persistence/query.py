@@ -17,6 +17,7 @@ from iris_persistence.codecs import (
     load_scalar_str,
     save_scalar_null,
 )
+from iris_persistence.errors import StaleObjectError as StaleObjectError
 from iris_persistence.field_utils import (
     collection_value_type,
     is_model_type,
@@ -43,10 +44,6 @@ _AUTO_SYNCED: set[type[iris_persistence.models.Model]] = set()
 _MATERIALIZING: ContextVar[frozenset[int]] = ContextVar(
     "iris_persistence_materializing", default=frozenset()
 )
-
-
-class StaleObjectError(LookupError):
-    """Raised when saving an instance whose IRIS object no longer exists."""
 
 
 def _is_null_object_reference(value: Any) -> bool:

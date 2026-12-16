@@ -26,9 +26,16 @@ shipped together but imported explicitly from their own namespaces.
 
 The boundary is the `iris_persistence/runtime/` package. `runtime/__init__.py` holds the public
 `Runtime` protocol, `RuntimeConfig`, and `configure_runtime()`; the private `runtime/_backend.py` is
-the only module that imports the `iris` wrapper. Runtime exceptions (`RuntimeOperationError`,
-`RuntimeStatusError`, ...) are defined in `iris_persistence.errors`, which imports nothing from
-the package, and are re-exported from `iris_persistence.runtime`.
+the only module that imports the `iris` wrapper. Core exceptions (runtime errors such as
+`RuntimeStatusError`, plus `StaleObjectError` and `StorageMigrationRequired`) are defined in
+`iris_persistence.errors`, which imports nothing from the package. Runtime errors are re-exported
+from `iris_persistence.runtime`; `StaleObjectError` and `StorageMigrationRequired` from the
+package root.
+
+Every library exception derives from `IRISPersistenceError` and keeps its standard-library base
+(`RuntimeError`, `LookupError`, ...). Secondary layers keep their exceptions in their own
+namespaces: `MigrationError` and subclasses in `iris_persistence.migrations`, `UnsupportedSQL` in
+`iris_persistence.testing`.
 
 Architecture tests reject wrapper imports, backend literals, and wrapper object internals outside
 the runtime boundary and dedicated backend tests.

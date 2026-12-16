@@ -34,7 +34,9 @@ def _model_classes() -> Iterator[Any]:
     while pending:
         model_cls = pending.pop()
         pending.extend(model_cls.__subclasses__())
-        yield model_cls
+        # A class whose definition raised mid-way stays registered but is unusable.
+        if "_classname" in model_cls.__dict__:
+            yield model_cls
 
 
 def _table_keys(model_cls: Any) -> set[str]:

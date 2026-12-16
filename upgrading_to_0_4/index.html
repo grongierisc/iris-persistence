@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>Upgrading to 0.4 - iris-persistence</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link id="hljs-light" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github.min.css" >
+        <link id="hljs-dark" rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/styles/github-dark.min.css" disabled>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.8.0/highlight.min.js"></script>
+        <script>hljs.highlightAll();</script> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="..">iris-persistence</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href=".." class="nav-link">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="./" class="nav-link active" aria-current="page">Upgrading to 0.4</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../architecture/" class="nav-link">Architecture</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../product_surface_migration/" class="nav-link">Product-surface Migration</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../runtime_boundary_migration/" class="nav-link">Runtime Boundary Migration</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../runtime_compatibility/" class="nav-link">Runtime Compatibility</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../advanced_schema_mapping/" class="nav-link">Advanced Schema Mapping</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../agent_skills/" class="nav-link">AI Agent Skills</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href=".." class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" href="../architecture/" class="nav-link">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="https://github.com/grongierisc/iris-persistence/edit/master/docs/upgrading_to_0_4.md" class="nav-link"><i class="fa-brands fa-github"></i> Edit on GitHub</a>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#upgrading-to-04" class="nav-link">Upgrading to 0.4</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#1-replace-removed-root-imports" class="nav-link">1. Replace removed root imports</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#2-preview-schema-changes-before-syncing-managed-models" class="nav-link">2. Preview schema changes before syncing managed models</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#3-check-code-that-filters-on-none-or" class="nav-link">3. Check code that filters on None or ""</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#4-check-code-that-reuses-an-instance-after-delete" class="nav-link">4. Check code that reuses an instance after delete()</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#5-handle-staleobjecterror" class="nav-link">5. Handle StaleObjectError</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#6-update-tests" class="nav-link">6. Update tests</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="upgrading-to-04">Upgrading to 0.4</h1>
+<p>Most applications need only the first step. Work through the rest if the description matches your
+code. The full list of changes is in the <a href="https://github.com/grongierisc/iris-persistence/blob/master/CHANGELOG.md">changelog</a>.</p>
+<h2 id="1-replace-removed-root-imports">1. Replace removed root imports</h2>
+<p>The root aliases deprecated in 0.3.0 are gone. To find every use before upgrading, run your tests on
+0.3.x with deprecation warnings as errors:</p>
+<pre><code class="language-bash">python -W error::DeprecationWarning -m pytest
+</code></pre>
+<p>Then change the imports:</p>
+<pre><code class="language-python"># 0.3 (deprecated) / 0.4 (AttributeError)
+from iris_persistence import create_plan, apply_plan, scaffold_from_iris
+handle = iris_persistence.materialize(person)
+person = iris_persistence.from_iris(Person, handle)
+
+# 0.4
+from iris_persistence.migrations import apply_plan, create_plan
+from iris_persistence.scaffold import scaffold_from_iris
+handle = person.to_iris()
+person = Person.from_iris(handle)
+</code></pre>
+<p>The complete mapping is in the <a href="../product_surface_migration/">product-surface migration</a>.</p>
+<h2 id="2-preview-schema-changes-before-syncing-managed-models">2. Preview schema changes before syncing managed models</h2>
+<p>In 0.3, a single unresolvable annotation, or a field whose name shadows a type, silently typed every
+field of the model as <code>Any</code>. 0.4 resolves each field on its own, so those models now declare their
+real IRIS property types, and <code>sync_schema()</code> will change them.</p>
+<p>Before the first sync on 0.4, preview each managed model:</p>
+<pre><code class="language-python">for operation in Person.diff_schema().operations:
+    print(operation.safety, operation.op_type, operation.path)
+</code></pre>
+<p>If you use reviewed migrations, <code>create_plan()</code> shows the same changes. Watch for <code>RuntimeWarning:
+Could not resolve the annotation of ...</code> at import time; those fields are still <code>Any</code>. Define the
+referenced class first or import it at module level.</p>
+<h2 id="3-check-code-that-filters-on-none-or">3. Check code that filters on <code>None</code> or <code>""</code></h2>
+<p>For <code>str</code> fields, 0.3 got these two filters backwards:</p>
+<table>
+<thead>
+<tr>
+<th>Filter</th>
+<th>0.3 matched</th>
+<th>0.4 matches</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>where(Name=None)</code></td>
+<td>nothing</td>
+<td>rows saved with <code>Name=None</code></td>
+</tr>
+<tr>
+<td><code>where(Name="")</code></td>
+<td>rows saved with <code>Name=None</code></td>
+<td>rows saved with <code>Name=""</code> and unset legacy values</td>
+</tr>
+</tbody>
+</table>
+<p>If you worked around the old behaviour, remove the workaround.</p>
+<h2 id="4-check-code-that-reuses-an-instance-after-delete">4. Check code that reuses an instance after <code>delete()</code></h2>
+<p><code>delete()</code> now sets <code>pk</code> to <code>None</code>, so a later <code>save()</code> inserts a new row. Code that read
+<code>instance.pk</code> after deleting should capture it first.</p>
+<h2 id="5-handle-staleobjecterror">5. Handle <code>StaleObjectError</code></h2>
+<p>Saving an instance whose row was deleted by someone else now raises
+<code>iris_persistence.StaleObjectError</code>, a <code>LookupError</code>. Catch it where concurrent deletes are
+expected. To catch any library error, use <code>iris_persistence.IRISPersistenceError</code>.</p>
+<h2 id="6-update-tests">6. Update tests</h2>
+<ul>
+<li><strong>Exact SQL assertions:</strong> generated SQL now quotes identifiers and uses <code>%ID</code>, for example
+  <code>SELECT %ID FROM "App"."Person" WHERE "Name" = ?</code>.</li>
+<li><strong><code>InMemoryRuntime</code>:</strong> it now applies filters, ordering and pagination. Tests that expected
+  <code>where()</code> to return every row must expect the matching rows instead. Tests that send SQL other
+  than what <code>QuerySet</code> produces get <code>UnsupportedSQL</code>.</li>
+<li><strong>Field-name typos:</strong> <code>where()</code> and <code>order_by()</code> raise <code>ValueError</code> as soon as they are called,
+  not when the query runs.</li>
+<li><strong>Private imports:</strong> anything importing <code>iris_persistence._runtime_backend</code> must use
+  <code>iris_persistence.runtime._backend</code>, or better, the public <code>iris_persistence.runtime</code> and
+  <code>iris_persistence.errors</code>.</li>
+</ul></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

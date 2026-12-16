@@ -38,6 +38,9 @@
                                 <a href=".." class="nav-link">Home</a>
                             </li>
                             <li class="nav-item">
+                                <a href="../upgrading_to_0_4/" class="nav-link">Upgrading to 0.4</a>
+                            </li>
+                            <li class="nav-item">
                                 <a href="./" class="nav-link active" aria-current="page">Architecture</a>
                             </li>
                             <li class="nav-item">
@@ -64,7 +67,7 @@
                             </a>
                         </li>
                             <li class="nav-item">
-                                <a rel="prev" href=".." class="nav-link">
+                                <a rel="prev" href="../upgrading_to_0_4/" class="nav-link">
                                     <i class="fa fa-arrow-left"></i> Previous
                                 </a>
                             </li>
@@ -122,6 +125,17 @@ in the registry. Custom applications and tests may install any structurally comp
 <p>The public product center is models, CRUD/query, runtime configuration, and managed schema.
 Migrations, reverse scaffolding, and advanced storage are secondary orchestration layers. They are
 shipped together but imported explicitly from their own namespaces.</p>
+<p>The boundary is the <code>iris_persistence/runtime/</code> package. <code>runtime/__init__.py</code> holds the public
+<code>Runtime</code> protocol, <code>RuntimeConfig</code>, and <code>configure_runtime()</code>; the private <code>runtime/_backend.py</code> is
+the only module that imports the <code>iris</code> wrapper. Core exceptions (runtime errors such as
+<code>RuntimeStatusError</code>, plus <code>StaleObjectError</code> and <code>StorageMigrationRequired</code>) are defined in
+<code>iris_persistence.errors</code>, which imports nothing from the package. Runtime errors are re-exported
+from <code>iris_persistence.runtime</code>; <code>StaleObjectError</code> and <code>StorageMigrationRequired</code> from the
+package root.</p>
+<p>Every library exception derives from <code>IRISPersistenceError</code> and keeps its standard-library base
+(<code>RuntimeError</code>, <code>LookupError</code>, ...). Secondary layers keep their exceptions in their own
+namespaces: <code>MigrationError</code> and subclasses in <code>iris_persistence.migrations</code>, <code>UnsupportedSQL</code> in
+<code>iris_persistence.testing</code>.</p>
 <p>Architecture tests reject wrapper imports, backend literals, and wrapper object internals outside
 the runtime boundary and dedicated backend tests.</p></div>
             </div>

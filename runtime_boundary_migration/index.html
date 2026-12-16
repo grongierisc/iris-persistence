@@ -38,6 +38,9 @@
                                 <a href=".." class="nav-link">Home</a>
                             </li>
                             <li class="nav-item">
+                                <a href="../upgrading_to_0_4/" class="nav-link">Upgrading to 0.4</a>
+                            </li>
+                            <li class="nav-item">
                                 <a href="../architecture/" class="nav-link">Architecture</a>
                             </li>
                             <li class="nav-item">
@@ -209,9 +212,9 @@ regressions remain in the tested Embedded environment. Native deployments should
 integration matrix because connection ownership and wrapper fallback timing are the most likely
 compatibility-sensitive areas.</p>
 <h2 id="root-compatibility-wrappers">Root compatibility wrappers</h2>
-<p>The root <code>materialize()</code> and <code>from_iris()</code> functions still emit <code>DeprecationWarning</code>. Prefer
-<code>Model.to_iris()</code> and <code>Model.from_iris()</code>; they are removed with the other deprecated root aliases
-in <code>0.4.0</code>. See the <a href="../product_surface_migration/">product-surface migration</a>.</p></div>
+<p>The root <code>materialize()</code> and <code>from_iris()</code> functions were deprecated in <code>0.3.0</code> and removed in
+<code>0.4.0</code>. Use <code>Model.to_iris()</code> and <code>Model.from_iris()</code>. See the
+<a href="../product_surface_migration/">product-surface migration</a>.</p></div>
             </div>
         </div>
 

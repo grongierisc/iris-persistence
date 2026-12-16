@@ -38,6 +38,9 @@
                                 <a href=".." class="nav-link">Home</a>
                             </li>
                             <li class="nav-item">
+                                <a href="../upgrading_to_0_4/" class="nav-link">Upgrading to 0.4</a>
+                            </li>
+                            <li class="nav-item">
                                 <a href="../architecture/" class="nav-link">Architecture</a>
                             </li>
                             <li class="nav-item">
@@ -119,11 +122,12 @@
 <p>Version <code>0.3.0</code> defines the package root as the persistence and managed-schema API. Migrations,
 reverse scaffolding, and expert storage remain in the same distribution under explicit modules.</p>
 <h2 id="import-changes">Import changes</h2>
-<p>Legacy imports continue to work in <code>0.3.0</code>, emit <code>DeprecationWarning</code>, and are removed in <code>0.4.0</code>.</p>
+<p>Legacy root imports worked in <code>0.3.0</code> with a <code>DeprecationWarning</code>. They were <strong>removed in
+<code>0.4.0</code></strong>: using one raises an <code>AttributeError</code> that names the canonical import below.</p>
 <table>
 <thead>
 <tr>
-<th>Deprecated root import</th>
+<th>Removed root import</th>
 <th>Canonical import</th>
 </tr>
 </thead>
@@ -213,7 +217,8 @@ imports immediately reflect the smaller core surface.</p>
 </ul>
 <h2 id="known-compatibility-risks">Known compatibility risks</h2>
 <ul>
-<li>Code treating deprecation warnings as errors must migrate imports before upgrading.</li>
+<li>Code still using a removed root alias fails with <code>AttributeError</code> on <code>0.4.0</code>; run on <code>0.3.x</code> with
+  <code>-W error::DeprecationWarning</code> first to find every use.</li>
 <li>Dynamic discovery based on root <code>__all__</code> no longer finds operational APIs.</li>
 <li>Runtime subclasses must call <code>IRISRuntime.__init__()</code>; the old fallback that synthesized missing
   backend/value state was removed. Applications should prefer structural <code>Runtime</code>

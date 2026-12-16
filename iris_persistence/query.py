@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import datetime
-from dataclasses import dataclass
+from contextlib import nullcontext
+from contextvars import ContextVar
+from dataclasses import dataclass, field
 from typing import Any, Optional, Type, TypeVar
 
 import iris_persistence.models
@@ -35,6 +37,10 @@ from iris_persistence.types import UNSET
 TModel = TypeVar("TModel", bound="iris_persistence.models.Model")
 
 _AUTO_SYNCED: set[type[iris_persistence.models.Model]] = set()
+
+
+class StaleObjectError(LookupError):
+    """Raised when saving an instance whose IRIS object no longer exists."""
 
 
 def _is_null_object_reference(value: Any) -> bool:
@@ -372,6 +378,11 @@ def _materialize_model(
         if is_update:
             assert pk is not None
             iris_obj = runtime.get_object(classname, pk)
+            if _is_null_object_reference(iris_obj):
+                raise StaleObjectError(
+                    f"{cls.__name__} with pk={pk!r} no longer exists in {classname}; "
+                    "it was deleted after this instance was loaded"
+                )
         else:
             iris_obj = runtime.new_object(classname)
 
@@ -417,24 +428,93 @@ def from_iris(
     return _build_model_from_iris_obj(model_cls, iris_obj, known_pk=known_pk)
 
 
-def save_model(instance: TModel) -> None:
-    runtime = get_runtime()
-    classname = instance._classname
+@dataclass
+class _SaveSession:
+    """State shared by every save triggered from one top-level ``save()`` call."""
 
-    iris_obj = _materialize_model(
-        instance,
-        auto_sync=True,
-        validate=True,
-        persist_related=True,
+    in_progress: set[int] = field(default_factory=set)
+    saved: set[int] = field(default_factory=set)
+    snapshots: dict[int, tuple[Any, Optional[str]]] = field(default_factory=dict)
+
+    def track(self, instance: Any) -> None:
+        self.snapshots.setdefault(id(instance), (instance, instance._pk))
+
+    def restore(self) -> None:
+        # The transaction was rolled back: forget IDs and handles from the failed attempt.
+        for instance, pk in self.snapshots.values():
+            instance._pk = pk
+            instance._iris_obj = None
+
+
+_ACTIVE_SAVE: ContextVar[Optional[_SaveSession]] = ContextVar(
+    "iris_persistence_active_save", default=None
+)
+
+
+def _saves_related_objects(model_cls: Any) -> bool:
+    cached = model_cls.__dict__.get("_saves_related_objects")
+    if cached is not None:
+        return cached
+    result = any(
+        model_field._is_model_field
+        or is_model_type(model_field.declared_type)
+        or is_model_type(model_field._element_type)
+        for model_field in model_cls.__model_fields__.values()
     )
+    setattr(model_cls, "_saves_related_objects", result)
+    return result
 
-    status = runtime.save_object(iris_obj)
-    runtime.check_status(status, f"save {classname}")
 
-    pk = runtime.get_object_id(iris_obj)
-    if pk:
-        instance._pk = str(pk)
-    instance._iris_obj = iris_obj
+def _save_in_session(instance: TModel, session: _SaveSession) -> None:
+    key = id(instance)
+    if key in session.in_progress or key in session.saved:
+        # Cycle or shared reference: the object is (being) saved by this session already.
+        return
+    runtime = get_runtime()
+    session.track(instance)
+    session.in_progress.add(key)
+    try:
+        iris_obj = _materialize_model(
+            instance,
+            auto_sync=True,
+            validate=True,
+            persist_related=True,
+        )
+        status = runtime.save_object(iris_obj)
+        runtime.check_status(status, f"save {instance._classname}")
+        pk = runtime.get_object_id(iris_obj)
+        if pk:
+            instance._pk = str(pk)
+        instance._iris_obj = iris_obj
+    finally:
+        session.in_progress.discard(key)
+    session.saved.add(key)
+
+
+def save_model(instance: TModel) -> None:
+    active = _ACTIVE_SAVE.get()
+    if active is not None:
+        _save_in_session(instance, active)
+        return
+
+    session = _SaveSession()
+    runtime = get_runtime()
+    # A single %Save is atomic on its own; graphs of related saves share one transaction.
+    transaction = getattr(runtime, "transaction", None)
+    scope = (
+        transaction()
+        if callable(transaction) and _saves_related_objects(instance.__class__)
+        else nullcontext()
+    )
+    token = _ACTIVE_SAVE.set(session)
+    try:
+        with scope:
+            _save_in_session(instance, session)
+    except BaseException:
+        session.restore()
+        raise
+    finally:
+        _ACTIVE_SAVE.reset(token)
 
 
 def get_model(cls: Type[TModel], pk: str) -> Optional[TModel]:

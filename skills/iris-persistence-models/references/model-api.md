@@ -64,7 +64,7 @@ matches = Person.where(Name="Ada").order_by("Name").all()
 deleted = loaded.delete() if loaded else False
 ```
 
-`save()` does not rewrite schema unless `Meta.auto_sync=True`. `where()` performs equality filters and uses parameterized values. `order_by()` accepts declared model field names.
+`save()` does not rewrite schema unless `Meta.auto_sync=True`. `where()`/`exclude()` take `field=value` or `field__<lookup>=value` filters (`ne`, `gt`, `gte`, `lt`, `lte`, `in`, `isnull`, `contains`, `startswith`, `endswith`; `pk` is the row ID) with parameterized values. `order_by()` accepts declared field names, `-` prefix for descending. Query sets are lazy and support iteration, slicing (`qs[10:20]`), `first()`, `count()`, and `exists()`. Related-model saves share one transaction; `delete()` resets `pk` to `None`.
 
 ## Conversion
 

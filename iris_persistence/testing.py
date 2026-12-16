@@ -1,8 +1,27 @@
+import re
 from contextlib import contextmanager
 from typing import Any, Dict
 
 from iris_persistence._runtime_backend import RuntimeStatusError
+from iris_persistence.codecs import NULL_STRING
 from iris_persistence.runtime import Runtime
+
+_SELECT_PATTERN = re.compile(
+    r"SELECT\s+(?:TOP\s+(?:\d+|ALL)\s+)?((?:[^()]|\(\*\))+?)\s+FROM\s+((?:\"[^\"]*\"|[\w%.]+)(?:\.\"[^\"]*\")?)"
+)
+
+
+def _strip_alias(column: str) -> str:
+    return column.strip().split(" AS ")[0].strip().strip('"')
+
+
+def _sql_value(value: Any) -> Any:
+    """Project a stored object value the way IRIS SQL does ('' is NULL, $c(0) is '')."""
+    if value == "":
+        return None
+    if value == NULL_STRING:
+        return ""
+    return value
 
 
 class InMemoryRuntime(Runtime):
@@ -145,13 +164,27 @@ class InMemoryRuntime(Runtime):
                 self._rows = []
 
             def execute(self, sql, params=()):
+                # Projection only: WHERE, ORDER BY and pagination are not evaluated.
                 self._adapter.last_sql = sql
                 self._adapter.last_params = tuple(params)
-                table_name = sql.split("FROM ")[1].split(" ")[0].replace("_", ".")
-                if table_name in self._data:
-                    self._rows = [(k,) for k in self._data[table_name].keys()]
-                else:
+                selects = _SELECT_PATTERN.findall(sql)
+                if not selects:
                     self._rows = []
+                    return
+                column_list, table_ref = selects[-1]
+                table_name = table_ref.replace('"', "").replace("_", ".")
+                stored = self._data.get(table_name, {})
+                columns = [_strip_alias(column) for column in column_list.split(",")]
+                if columns == ["COUNT(*)"]:
+                    self._rows = [(len(stored),)]
+                    return
+                self._rows = [
+                    tuple(
+                        _sql_value(row_id if column == "%ID" else data.get(column))
+                        for column in columns
+                    )
+                    for row_id, data in stored.items()
+                ]
 
             def fetchall(self):
                 return self._rows

@@ -312,7 +312,7 @@ def test_queryset_rejects_unknown_order_by_field():
 
 
 def test_queryset_all_closes_cursor_and_connection(monkeypatch):
-    cursor = _ClosingCursor(rows=[("1",), ("2",)])
+    cursor = _ClosingCursor(rows=[("1", "a"), ("2", "")])
     connection = _ClosingConnection(cursor)
 
     class _Runtime:
@@ -329,10 +329,18 @@ def test_queryset_all_closes_cursor_and_connection(monkeypatch):
     previous_runtime = runtime_module._active_runtime
     install_runtime(_Runtime())
     QueryFixture._sql_table_name = "User.Simple"
-    monkeypatch.setattr(QueryFixture, "get", classmethod(lambda cls, pk: f"obj-{pk}"))
+    def _fail_get(cls, pk):
+        raise AssertionError("scalar models must hydrate from the SQL row, not get()")
+
+    monkeypatch.setattr(QueryFixture, "get", classmethod(_fail_get))
 
     try:
-        assert QueryFixture.all() == ["obj-1", "obj-2"]
+        rows = QueryFixture.all()
+        assert [(row.pk, row.my_field, row._iris_obj) for row in rows] == [
+            ("1", "a", None),
+            ("2", None, None),
+        ]
+        assert cursor.sql == 'SELECT %ID, "my_field" FROM "User"."Simple"'
     finally:
         runtime_module._active_runtime = previous_runtime
         QueryFixture._sql_table_name = None

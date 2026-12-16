@@ -40,8 +40,8 @@ def test_progressive_examples_run_with_fake_backend():
     assert basic_result["loaded"].Payload == {"origin": "python-first"}
     assert basic_result["loaded"].Tags == ["demo", "crud"]
     assert basic_result["matching"][0].pk == basic_result["saved_pk"]
-    assert "WHERE Name = ?" in basic_result["last_sql"]
-    assert "ORDER BY Name" in basic_result["last_sql"]
+    assert 'WHERE "Name" = ?' in basic_result["last_sql"]
+    assert 'ORDER BY "Name"' in basic_result["last_sql"]
 
     assert related_result["backend"] == "fake"
     assert related_result["loaded"].Customer.Name == "Acme Clinic"

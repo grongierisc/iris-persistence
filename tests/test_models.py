@@ -117,8 +117,8 @@ def test_query_uses_sql_field_name():
     QueryAliasModel.where(Payload="x").order_by("Payload").all()
 
     assert adapter.last_sql is not None
-    assert "WHERE payload_json = ?" in adapter.last_sql
-    assert "ORDER BY payload_json" in adapter.last_sql
+    assert 'WHERE "payload_json" = ?' in adapter.last_sql
+    assert 'ORDER BY "payload_json"' in adapter.last_sql
     assert adapter.last_params == ("x",)
 
 

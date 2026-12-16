@@ -191,12 +191,16 @@ class Model(metaclass=ModelMeta):
         save_model(self)
 
     def delete(self) -> bool:
-        """Delete this persistent object from IRIS; return whether it existed."""
+        """Delete this persistent object from IRIS; return whether it existed.
+
+        Afterwards the instance is unsaved again (``pk is None``): calling ``save()``
+        inserts a new row rather than updating the deleted one.
+        """
         from iris_persistence.query import delete_model
 
         deleted = delete_model(self)
-        if deleted:
-            self._iris_obj = None
+        self._pk = None
+        self._iris_obj = None
         return deleted
 
     def to_iris(self, *, auto_sync: bool = True, validate: bool = True) -> Any:

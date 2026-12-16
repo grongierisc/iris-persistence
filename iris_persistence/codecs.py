@@ -109,9 +109,36 @@ def _load_datetime(value: Any) -> Any:
     return datetime.datetime.fromisoformat(value) if isinstance(value, str) else value
 
 
+_HOROLOG_EPOCH_ORDINAL = datetime.date(1840, 12, 31).toordinal()
+
+
+def _date_from_horolog(value: Any) -> datetime.date | None:
+    """Convert an IRIS ``$H`` day number to a date without a server round trip."""
+    if isinstance(value, bool):
+        return None
+    if isinstance(value, str):
+        text = value.strip()
+        if not text.lstrip("-").isdigit():
+            return None
+        value = int(text)
+    if not isinstance(value, int):
+        return None
+    try:
+        return datetime.date.fromordinal(_HOROLOG_EPOCH_ORDINAL + value)
+    except (OverflowError, ValueError):
+        return None
+
+
 def _load_date(value: Any) -> Any:
-    if isinstance(value, str) and "-" in value:
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    if isinstance(value, str) and "-" in value[1:]:
         return datetime.date.fromisoformat(value)
+    horolog_date = _date_from_horolog(value)
+    if horolog_date is not None:
+        return horolog_date
     logical_value = _convert_with_iris("%Library.Date", "LogicalToOdbc", str(value))
     return (
         datetime.date.fromisoformat(logical_value)

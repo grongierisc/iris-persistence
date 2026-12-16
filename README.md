@@ -98,8 +98,32 @@ deleted = loaded.delete()
 ```
 
 `save()` calls IRIS `%Save()`, `get()` opens by ID, query methods use the compiled SQL projection,
-and `delete()` removes the persistent object. CRUD does not rewrite schema unless
-`Meta.auto_sync=True` was explicitly selected.
+and `delete()` removes the persistent object and leaves the instance unsaved (`pk is None`). CRUD
+does not rewrite schema unless `Meta.auto_sync=True` was explicitly selected.
+
+Saving a model that references other models saves the whole graph in one transaction: if any
+`%Save()` fails, every row from that call is rolled back and the instances keep their previous
+`pk`. Saving an instance whose row was deleted elsewhere raises `StaleObjectError`.
+
+Query sets are immutable and lazy; nothing runs until you iterate, slice, or aggregate:
+
+```python
+adults = Person.where(Age__gte=18).exclude(Name__startswith="Test").order_by("-Age", "Name")
+
+for person in adults:          # streams rows
+    ...
+page = adults[20:40].all()     # pagination
+oldest = adults.first()        # None when empty
+total = adults.count()         # SELECT COUNT(*)
+found = Person.where(pk__in=["1", "2"]).exists()
+```
+
+Lookups are `exact` (the default), `ne`, `gt`, `gte`, `lt`, `lte`, `in`, `isnull`, `contains`,
+`startswith`, and `endswith`; `pk` addresses the row ID. `None` matches missing values, and
+`exclude()`/`__ne` keep rows whose column is missing. String comparisons follow the column
+collation, which is case-insensitive for the default `%String`. Models whose fields are all plain
+scalars (`str`, `int`, `float`, `bool`, `date`, `time`, `datetime`) are built straight from the
+query rows; other models are opened by ID.
 
 IRIS handles can be converted explicitly with `Model.to_iris()` and `Model.from_iris()`.
 The old root `materialize()` and `from_iris()` wrappers are deprecated and will be removed in

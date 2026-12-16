@@ -4,15 +4,15 @@ from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Any, ContextManager, Iterator, Literal, Protocol
 
-from iris_persistence._runtime_backend import (
+from iris_persistence.errors import (
     RuntimeClassNotFoundError,
     RuntimeConfigurationError,
     RuntimeOperationError,
     RuntimeStatusError,
     UnsupportedRuntimeOperation,
-    WrapperBackend,
 )
 from iris_persistence.persistence.values import IRISValueCodec
+from iris_persistence.runtime._backend import WrapperBackend
 
 
 @dataclass(frozen=True)

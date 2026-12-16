@@ -24,5 +24,11 @@ The public product center is models, CRUD/query, runtime configuration, and mana
 Migrations, reverse scaffolding, and advanced storage are secondary orchestration layers. They are
 shipped together but imported explicitly from their own namespaces.
 
+The boundary is the `iris_persistence/runtime/` package. `runtime/__init__.py` holds the public
+`Runtime` protocol, `RuntimeConfig`, and `configure_runtime()`; the private `runtime/_backend.py` is
+the only module that imports the `iris` wrapper. Runtime exceptions (`RuntimeOperationError`,
+`RuntimeStatusError`, ...) are defined in `iris_persistence.errors`, which imports nothing from
+the package, and are re-exported from `iris_persistence.runtime`.
+
 Architecture tests reject wrapper imports, backend literals, and wrapper object internals outside
 the runtime boundary and dedicated backend tests.

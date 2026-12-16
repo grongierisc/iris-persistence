@@ -4,18 +4,21 @@ import ast
 from pathlib import Path
 
 PACKAGE_ROOT = Path(__file__).parents[1] / "iris_persistence"
-MODE_BOUNDARY = {"runtime.py", "_runtime_backend.py"}
-WRAPPER_BACKEND = "_runtime_backend.py"
+# Paths relative to the package root: only the runtime package may know about backends,
+# and only its private backend module may import the iris wrapper.
+MODE_BOUNDARY = {"runtime/__init__.py", "runtime/_backend.py"}
+WRAPPER_BACKEND = "runtime/_backend.py"
 
 
 def test_backend_details_are_confined_to_runtime_boundary():
     violations: list[str] = []
     for path in PACKAGE_ROOT.rglob("*.py"):
+        relative = path.relative_to(PACKAGE_ROOT).as_posix()
         source = path.read_text(encoding="utf-8")
         tree = ast.parse(source, filename=str(path))
 
         for node in ast.walk(tree):
-            outside_wrapper = path.name != WRAPPER_BACKEND
+            outside_wrapper = relative != WRAPPER_BACKEND
             if outside_wrapper and isinstance(node, ast.Import) and any(
                 alias.name == "iris" for alias in node.names
             ):
@@ -29,7 +32,7 @@ def test_backend_details_are_confined_to_runtime_boundary():
             ):
                 violations.append(f"{path}:{node.lineno}: accesses {node.attr}")
             if (
-                path.name not in MODE_BOUNDARY
+                relative not in MODE_BOUNDARY
                 and isinstance(node, ast.Constant)
                 and node.value in {"embedded", "native"}
             ):

@@ -4,13 +4,13 @@ from unittest.mock import MagicMock, patch
 
 import iris_persistence.runtime as runtime_module
 from iris_persistence import Field, Model
-from iris_persistence._runtime_backend import WrapperBackend
 from iris_persistence.runtime import (
     IRISRuntime,
     RuntimeConfig,
     RuntimeOperationError,
     install_runtime,
 )
+from iris_persistence.runtime._backend import WrapperBackend
 
 
 class TestIRISRuntime(unittest.TestCase):

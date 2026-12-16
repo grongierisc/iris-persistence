@@ -23,7 +23,7 @@ _STREAM_CLASSES = frozenset(
 )
 
 if TYPE_CHECKING:
-    from iris_persistence._runtime_backend import WrapperBackend
+    from iris_persistence.runtime._backend import WrapperBackend
 
 
 @dataclass(frozen=True)
@@ -148,14 +148,14 @@ class IRISValueCodec:
         try:
             self.set_property(obj, field_name, "")
         except (AttributeError, RuntimeError, TypeError) as exc:
-            from iris_persistence._runtime_backend import RuntimeOperationError
+            from iris_persistence.errors import RuntimeOperationError
 
             raise RuntimeOperationError(
                 "clear_reference", str(exc), backend=self._backend.backend_name()
             ) from exc
 
     def _raise_clear_reference_error(self, field_name: str) -> None:
-        from iris_persistence._runtime_backend import RuntimeOperationError
+        from iris_persistence.errors import RuntimeOperationError
 
         raise RuntimeOperationError(
             "clear_reference",

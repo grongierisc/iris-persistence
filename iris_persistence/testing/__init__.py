@@ -1,8 +1,8 @@
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator
 
-from iris_persistence._runtime_backend import RuntimeStatusError
 from iris_persistence.codecs import NULL_STRING
+from iris_persistence.errors import RuntimeStatusError
 from iris_persistence.runtime import Runtime
 from iris_persistence.testing import _sql
 from iris_persistence.testing._sql import UnsupportedSQL

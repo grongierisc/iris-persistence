@@ -4,30 +4,11 @@ import os
 from dataclasses import dataclass
 from typing import Any
 
-
-class RuntimeConfigurationError(RuntimeError):
-    """The IRIS wrapper cannot provide a usable runtime."""
-
-
-class RuntimeOperationError(RuntimeError):
-    """A normalized runtime operation failed."""
-
-    def __init__(self, operation: str, message: str, *, backend: str = "wrapper"):
-        self.operation = operation
-        self.backend = backend
-        super().__init__(f"{operation} failed ({backend}): {message}")
-
-
-class RuntimeStatusError(RuntimeOperationError):
-    """IRIS returned a failing status value."""
-
-
-class RuntimeClassNotFoundError(RuntimeOperationError):
-    """An IRIS class is unavailable in the active namespace."""
-
-
-class UnsupportedRuntimeOperation(RuntimeOperationError):
-    """The configured runtime cannot perform an operation."""
+from iris_persistence.errors import (
+    RuntimeClassNotFoundError,
+    RuntimeConfigurationError,
+    RuntimeOperationError,
+)
 
 
 @dataclass(frozen=True)

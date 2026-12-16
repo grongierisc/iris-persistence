@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import sys
+import warnings
 from dataclasses import dataclass
 from typing import Annotated, Any, Dict, cast, get_args, get_origin, get_type_hints
 
@@ -246,18 +248,55 @@ def _synthesize_field_index(
     )
 
 
+def _resolve_field_hints(cls: type, annotations: dict[str, Any]) -> dict[str, Any]:
+    """Resolve annotations, including references to the class being defined.
+
+    Each field is resolved on its own so one unresolvable forward reference only
+    degrades that field to ``Any`` (with a warning) instead of every field.
+    """
+    module = sys.modules.get(cls.__module__)
+    globalns = dict(vars(module)) if module is not None else {}
+    # Field defaults live in the class namespace; never let them shadow names used in
+    # annotations (``bytes: bytes | None = None`` must still see the builtin ``bytes``).
+    localns = {name: value for name, value in vars(cls).items() if name not in annotations}
+    localns[cls.__name__] = cls
+    try:
+        return get_type_hints(cls, globalns=globalns, localns=localns, include_extras=True)
+    except (NameError, TypeError):
+        pass
+
+    hints: dict[str, Any] = {}
+    for field_name, annotation in annotations.items():
+        holder = type(
+            "_AnnotationHolder",
+            (),
+            {"__annotations__": {field_name: annotation}, "__module__": cls.__module__},
+        )
+        try:
+            hints[field_name] = get_type_hints(
+                holder, globalns=globalns, localns=localns, include_extras=True
+            )[field_name]
+        except (NameError, TypeError) as exc:
+            if not field_name.startswith("_"):
+                warnings.warn(
+                    f"Could not resolve the annotation of {cls.__name__}.{field_name} "
+                    f"({annotation!r}): {exc}. The field is treated as Any; define the "
+                    "referenced class first or import it at module level.",
+                    RuntimeWarning,
+                    stacklevel=4,
+                )
+    return hints
+
+
 def _collect_model_fields(cls: type, namespace: dict[str, Any]) -> dict[str, ModelField]:
     model_fields: dict[str, ModelField] = {}
     for base in reversed(cls.__mro__[1:]):
         model_fields.update(getattr(base, "__model_fields__", {}))
 
-    try:
-        hints = get_type_hints(cls, include_extras=True)
-    except (NameError, TypeError):
-        hints = {}
+    annotations = namespace.get("__annotations__", {})
+    hints = _resolve_field_hints(cls, annotations)
 
     declared_field_assignments = getattr(cls, "_declared_field_assignments__", {})
-    annotations = namespace.get("__annotations__", {})
     for field_name in annotations:
         if field_name.startswith("_"):
             continue

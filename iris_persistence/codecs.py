@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import decimal
 from dataclasses import dataclass
 from types import UnionType
 from typing import Annotated, Any, Union, get_args, get_origin
@@ -88,6 +89,38 @@ def coerce_value_for_save(expected_type: Any, value: Any) -> Any:
         return _convert_with_iris("%Library.Date", "OdbcToLogical", value.isoformat())
     if expected_type is datetime.time and isinstance(value, datetime.time):
         return _convert_with_iris("%Library.Time", "OdbcToLogical", value.isoformat())
+    if isinstance(value, decimal.Decimal):
+        return decimal_to_iris(value)
+    return value
+
+
+def decimal_to_iris(value: decimal.Decimal) -> str:
+    """Render a Decimal as a canonical IRIS numeric literal (12.50 -> "12.5", 1E+3 -> "1000")."""
+    if not value.is_finite():
+        raise ValueError(f"IRIS numeric properties cannot store {value!r}")
+    return format(_canonical_decimal(value), "f")
+
+
+def _canonical_decimal(value: decimal.Decimal) -> decimal.Decimal:
+    """IRIS canonical form: no trailing fractional zeros and no exponent (1.250 -> 1.25)."""
+    if not value.is_finite():
+        return value
+    normalized = value.normalize()
+    if normalized.as_tuple().exponent > 0:  # type: ignore[operator]
+        normalized = normalized.quantize(decimal.Decimal(1))
+    return normalized
+
+
+def _load_decimal(value: Any) -> Any:
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, decimal.Decimal):
+        return _canonical_decimal(value)
+    if isinstance(value, (int, float, str)):
+        try:
+            return _canonical_decimal(decimal.Decimal(str(value)))
+        except decimal.InvalidOperation:
+            return value
     return value
 
 
@@ -158,6 +191,7 @@ _LOAD_COERCERS = {
     datetime.datetime: _load_datetime,
     datetime.date: _load_date,
     datetime.time: _load_time,
+    decimal.Decimal: _load_decimal,
 }
 
 
@@ -165,7 +199,10 @@ def coerce_value_for_load(expected_type: Any, value: Any) -> Any:
     """Convert values loaded from IRIS back to the declared Python type."""
     if value is None or (expected_type is str and value == NULL_STRING):
         return None
-    if expected_type in (datetime.datetime, datetime.date, datetime.time) and value == "":
+    if (
+        expected_type in (datetime.datetime, datetime.date, datetime.time, decimal.Decimal)
+        and value == ""
+    ):
         return None
     coercer = _LOAD_COERCERS.get(expected_type)
     return coercer(value) if coercer is not None else value

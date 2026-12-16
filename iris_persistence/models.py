@@ -1,7 +1,9 @@
 from __future__ import annotations
 
+from contextvars import ContextVar
 from dataclasses import fields as dataclass_fields
 from dataclasses import is_dataclass
+from reprlib import recursive_repr
 from typing import (
     TYPE_CHECKING,
     Any,
@@ -43,6 +45,9 @@ if TYPE_CHECKING:
     from iris_persistence.query import QuerySet
 
 T = TypeVar("T", bound="Model")
+_TO_DICT_IN_PROGRESS: ContextVar[frozenset[int]] = ContextVar(
+    "iris_persistence_to_dict", default=frozenset()
+)
 TDataclass = TypeVar("TDataclass")
 
 
@@ -115,11 +120,21 @@ class Model(metaclass=ModelMeta):
 
     def to_dict(self) -> dict[str, Any]:
         """Return declared model fields as plain Python values."""
-        values: dict[str, Any] = {}
-        for name in self.__class__.__model_fields__:
-            if hasattr(self, name):
-                values[name] = _model_value_to_dict(getattr(self, name))
-        return values
+        in_progress = _TO_DICT_IN_PROGRESS.get()
+        if id(self) in in_progress:
+            raise ValueError(
+                f"Cannot convert {self.__class__.__name__}(pk={self.pk!r}) to a dict: "
+                "its related objects form a reference cycle"
+            )
+        token = _TO_DICT_IN_PROGRESS.set(in_progress | {id(self)})
+        try:
+            values: dict[str, Any] = {}
+            for name in self.__class__.__model_fields__:
+                if hasattr(self, name):
+                    values[name] = _model_value_to_dict(getattr(self, name))
+            return values
+        finally:
+            _TO_DICT_IN_PROGRESS.reset(token)
 
     @classmethod
     def from_dict(cls: Type[T], values: dict[str, Any]) -> T:
@@ -174,6 +189,7 @@ class Model(metaclass=ModelMeta):
         }
         return cls.from_dict(values)
 
+    @recursive_repr()
     def __repr__(self) -> str:
         fields = [f"pk={repr(self.pk)}"]
         for name in self.__class__.__model_fields__:

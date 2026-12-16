@@ -14,7 +14,7 @@ description: Build, modify, and troubleshoot typed Python persistence models bac
 5. Preview managed changes with `Model.diff_schema()` or `Model.sync_schema(dry_run=True)`.
 6. Apply schema only when the task authorizes mutation; otherwise report the diff.
 7. Implement CRUD through `save`, `get`, `where`, `order_by`, `all`, and `delete`.
-8. Add focused unit tests. Use `iris_persistence.testing.InMemoryAdapter` when live IRIS is unnecessary.
+8. Add focused unit tests. Use `iris_persistence.testing.InMemoryRuntime` when live IRIS is unnecessary; it evaluates QuerySet filters, ordering, slicing, and `count()` with IRIS NULL and collation semantics, but not schema compilation or arbitrary SQL.
 
 Read [references/model-api.md](references/model-api.md) for declarations, runtime setup, relationships, and examples.
 

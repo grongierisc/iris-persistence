@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import decimal
 from contextlib import nullcontext
 from contextvars import ContextVar
 from dataclasses import dataclass, field
@@ -39,6 +40,11 @@ TModel = TypeVar("TModel", bound="iris_persistence.models.Model")
 _AUTO_SYNCED: set[type[iris_persistence.models.Model]] = set()
 
 
+_MATERIALIZING: ContextVar[frozenset[int]] = ContextVar(
+    "iris_persistence_materializing", default=frozenset()
+)
+
+
 class StaleObjectError(LookupError):
     """Raised when saving an instance whose IRIS object no longer exists."""
 
@@ -53,6 +59,13 @@ def _is_null_object_reference(value: Any) -> bool:
     return False
 
 
+# Instances built during one top-level load, keyed by (model class, pk), so that
+# reference cycles (A -> B -> A) resolve to the same instance instead of recursing.
+_ACTIVE_LOAD: ContextVar[Optional[dict[tuple[type, str], Any]]] = ContextVar(
+    "iris_persistence_active_load", default=None
+)
+
+
 def _build_model_from_iris_obj(
     model_cls: Type[TModel],
     iris_obj: Any,
@@ -61,11 +74,38 @@ def _build_model_from_iris_obj(
     if _is_null_object_reference(iris_obj):
         return None
 
+    loaded = _ACTIVE_LOAD.get()
+    token = None
+    if loaded is None:
+        loaded = {}
+        token = _ACTIVE_LOAD.set(loaded)
+    try:
+        return _load_instance(model_cls, iris_obj, known_pk, loaded)
+    finally:
+        if token is not None:
+            _ACTIVE_LOAD.reset(token)
+
+
+def _load_instance(
+    model_cls: Type[TModel],
+    iris_obj: Any,
+    known_pk: Optional[str],
+    loaded: dict[tuple[type, str], Any],
+) -> TModel:
+    instance = _new_loaded_instance(model_cls, iris_obj, {}, known_pk)
+    key = (model_cls, instance._pk) if instance._pk else None
+    if key is not None:
+        existing = loaded.get(key)
+        if existing is not None:
+            return existing
+        loaded[key] = instance
+
     values: dict[str, Any] = {}
     _load_direct_fields(model_cls, iris_obj, values)
     _load_coerced_fields(model_cls, iris_obj, values)
     _load_complex_fields(model_cls, iris_obj, values)
-    return _new_loaded_instance(model_cls, iris_obj, values, known_pk)
+    instance.__dict__.update(values)
+    return instance
 
 
 def _load_direct_fields(model_cls: Type[TModel], iris_obj: Any, values: dict[str, Any]) -> None:
@@ -190,6 +230,9 @@ def _materialize_related_value(
         )
 
     if not persist_related:
+        if id(value) in _MATERIALIZING.get():
+            # Reference cycle: the handle already exists and is being populated.
+            return value._iris_obj
         return _materialize_model(
             value,
             auto_sync=auto_sync,
@@ -285,6 +328,7 @@ def _save_coerced_scalar_fields(context: _SaveContext) -> None:
             datetime.date,
             datetime.datetime,
             datetime.time,
+            decimal.Decimal,
         ):
             context.runtime.set_property(context.iris_obj, plan.name, "")
             continue
@@ -387,18 +431,23 @@ def _materialize_model(
             iris_obj = runtime.new_object(classname)
 
     instance._iris_obj = iris_obj
-    _populate_iris_object(
-        _SaveContext(
-            instance,
-            iris_obj,
-            runtime,
-            is_update,
-            had_existing_iris_obj,
-            persist_related,
-            auto_sync,
-            validate,
+    in_progress = _MATERIALIZING.get()
+    token = _MATERIALIZING.set(in_progress | {id(instance)})
+    try:
+        _populate_iris_object(
+            _SaveContext(
+                instance,
+                iris_obj,
+                runtime,
+                is_update,
+                had_existing_iris_obj,
+                persist_related,
+                auto_sync,
+                validate,
+            )
         )
-    )
+    finally:
+        _MATERIALIZING.reset(token)
     return iris_obj
 
 

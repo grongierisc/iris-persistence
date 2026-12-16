@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import datetime
+import decimal
 import warnings
 from dataclasses import dataclass
 from typing import (
@@ -22,6 +23,7 @@ from iris_persistence.catalog import dbapi_cursor
 from iris_persistence.codecs import (
     NULL_STRING,
     coerce_value_for_load,
+    decimal_to_iris,
     load_scalar_bool,
     load_scalar_number,
     load_scalar_str,
@@ -203,6 +205,8 @@ def _sql_param(model_field: ModelField | None, value: Any) -> tuple[str, Any]:
         return (f"CAST(? AS {cast})", text)
     if isinstance(value, bool):
         return ("?", int(value))
+    if isinstance(value, decimal.Decimal):
+        return ("?", decimal_to_iris(value))
     return ("?", value)
 
 
@@ -364,7 +368,7 @@ def _row_loader(model_field: ModelField) -> RowLoader | None:
         return lambda value: load_scalar_bool(_object_form(value, is_str=False), nullable)
     if declared_type in (int, float):
         return lambda value: load_scalar_number(_object_form(value, is_str=False), nullable)
-    if declared_type in _TEMPORAL_CASTS:
+    if declared_type in _TEMPORAL_CASTS or declared_type is decimal.Decimal:
         return lambda value: coerce_value_for_load(
             declared_type, _object_form(value, is_str=False)
         )

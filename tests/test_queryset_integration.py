@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime
+import decimal
 import importlib.util
 
 import pytest
@@ -50,6 +51,21 @@ class IqParent(Model):
 
     class Meta:
         classname = "Iq.Parent"
+
+
+class IqPrice(Model):
+    Amount: decimal.Decimal | None = None
+
+    class Meta:
+        classname = "Iq.Price"
+
+
+class IqNode(Model):
+    Name: str | None = None
+    Next: IqNode | None = None
+
+    class Meta:
+        classname = "Iq.Node"
 
 
 def _clear(*models: type[Model]) -> None:
@@ -190,3 +206,40 @@ def test_failed_related_save_rolls_back_children():
     assert child.pk is not None
     assert IqChild.where().count() == 1
     assert IqParent.get(duplicate.pk).Child.Name == "orphan?"
+
+
+def test_decimal_fields_round_trip_filter_and_hydrate():
+    _clear(IqPrice)
+    D = decimal.Decimal
+    big, negative, empty = IqPrice(Amount=D("1E+3")), IqPrice(Amount=D("-0.50")), IqPrice()
+    for row in (big, negative, empty):
+        row.save()
+
+    assert [IqPrice.get(row.pk).Amount for row in (big, negative, empty)] == [
+        D("1000"),
+        D("-0.5"),
+        None,
+    ]
+    by_sql = {row.pk: str(row.Amount) for row in IqPrice.where()}
+    assert by_sql == {big.pk: "1000", negative.pk: "-0.5", empty.pk: "None"}
+    assert [row.pk for row in IqPrice.where(Amount__lt=D("0"))] == [negative.pk]
+    assert [row.pk for row in IqPrice.where(Amount=D("1000.00"))] == [big.pk]
+    assert [row.pk for row in IqPrice.where(Amount=None)] == [empty.pk]
+
+
+def test_self_referencing_cycle_saves_and_loads():
+    _clear(IqNode)
+    first = IqNode(Name="a")
+    second = IqNode(Name="b", Next=first)
+    first.Next = second
+    first.save()
+    assert first.pk and second.pk and first.pk != second.pk
+
+    loaded = IqNode.get(first.pk)
+    assert loaded.Next.Name == "b"
+    assert loaded.Next.Next is loaded
+    assert "Next=..." in repr(loaded)
+
+    loaded.Next.Name = "b2"
+    loaded.save()
+    assert IqNode.get(second.pk).Name == "b2"

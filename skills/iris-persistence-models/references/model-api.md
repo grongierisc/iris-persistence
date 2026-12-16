@@ -31,7 +31,7 @@ Application code should use the same model API in both environments.
 
 ## Fields
 
-Plain annotations are valid fields. `Field(...)` accepts `required`, `default`, `default_factory`, `nullable`, `primary_key`, `index`, `unique`, `index_name`, `index_type`, `max_length`, `initial_expression`, `readonly`, `collection`, `iris_type`, `sql_field_name`, `identity`, relationship metadata, transient/storable flags, and SQL projection metadata.
+Plain annotations are valid fields. Scalar types are `str`, `int`, `float`, `bool`, `decimal.Decimal`, `bytes`, `date`, `time`, and `datetime`. A model may reference its own class (`Next: Node | None`); reference cycles save each object once and reload as the same instance, while `to_dict()` rejects them. An annotation that cannot be resolved degrades only that field to `Any` and emits a `RuntimeWarning`. `Field(...)` accepts `required`, `default`, `default_factory`, `nullable`, `primary_key`, `index`, `unique`, `index_name`, `index_type`, `max_length`, `initial_expression`, `readonly`, `collection`, `iris_type`, `sql_field_name`, `identity`, relationship metadata, transient/storable flags, and SQL projection metadata.
 
 Do not set both `default` and `default_factory`.
 
